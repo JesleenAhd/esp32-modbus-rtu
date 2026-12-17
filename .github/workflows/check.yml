@@ -1,0 +1,21 @@
+name: Check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Native tests
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Werror -pedantic -Isrc tests/test.cpp -o /tmp/check
+          /tmp/check
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Compile ESP32 examples
+        run: |
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32@3.3.12 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          for sketch in examples/*/; do
+            arduino-cli compile --fqbn esp32:esp32:esp32 --library "$PWD" "$sketch"
+          done
